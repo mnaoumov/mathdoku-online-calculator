@@ -26,6 +26,7 @@ export {
 
 export type {
   Combination,
+  DigitSet,
   SolverInput,
   SolverResult,
   ValidCombination

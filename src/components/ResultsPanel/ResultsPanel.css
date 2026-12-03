@@ -33,6 +33,19 @@
   font-family: var(--font-mono);
 }
 
+/* Common digits */
+.common-digits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.common-digits__values {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 /* Cell value summary */
 .cell-summary {
   display: flex;
@@ -40,7 +53,8 @@
   gap: var(--spacing-sm);
 }
 
-.cell-summary__title {
+.cell-summary__title,
+.common-digits__title {
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text-secondary);
@@ -84,6 +98,35 @@
   font-size: 0.8125rem;
 }
 
+/* View switch */
+.view-switch {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.view-switch__button {
+  min-height: var(--min-touch-target);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.view-switch__button:hover {
+  border-color: var(--color-primary-light);
+  background: var(--color-bg-alt);
+}
+
+.view-switch__button--active,
+.view-switch__button--active:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
 /* Combination list */
 .combination-list {
   display: flex;
@@ -125,4 +168,11 @@
   font-family: var(--font-mono);
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.combination-card__placements {
+  align-self: center;
+  padding: 0 var(--spacing-xs);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
 }
