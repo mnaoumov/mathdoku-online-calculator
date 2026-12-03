@@ -1,13 +1,21 @@
 import type { ReactElement } from 'react';
 
+import { useState } from 'react';
+
 import type {
   Operator,
   SolverResult,
   ValidCombination
 } from '../../types';
 
+import {
+  getCommonDigits,
+  groupByDigitSet
+} from '../../solver';
 import { OPERATOR_SYMBOLS } from '../../types';
 import './ResultsPanel.css';
+
+type CombinationView = 'digitSets' | 'placements';
 
 interface ResultsPanelProps {
   cageSize: number;
@@ -15,7 +23,16 @@ interface ResultsPanelProps {
   result: null | SolverResult;
 }
 
+const COMBINATION_VIEWS: readonly CombinationView[] = ['placements', 'digitSets'];
+
+const VIEW_LABELS: Readonly<Record<CombinationView, string>> = {
+  digitSets: 'Digit sets',
+  placements: 'Placements'
+};
+
 export function ResultsPanel({ cageSize, isComputing, result }: ResultsPanelProps): null | ReactElement {
+  const [view, setView] = useState<CombinationView>('placements');
+
   if (cageSize === 0) {
     return (
       <div className="results-panel">
@@ -52,7 +69,9 @@ export function ResultsPanel({ cageSize, isComputing, result }: ResultsPanelProp
       {result.totalCount > 0 && (
         <>
           <CellValueSummary possiblePerCell={result.possiblePerCell} />
-          <CombinationList combinations={result.combinations} />
+          <CommonDigits combinations={result.combinations} />
+          <ViewSwitch onChange={setView} view={view} />
+          <CombinationList combinations={result.combinations} view={view} />
         </>
       )}
 
@@ -87,7 +106,13 @@ function CellValueSummary({
   );
 }
 
-function CombinationCard({ values }: { values: readonly number[] }): ReactElement {
+function CombinationCard({
+  placementCount,
+  values
+}: {
+  placementCount?: number;
+  values: readonly number[];
+}): ReactElement {
   return (
     <div className="combination-card">
       {values.map((v, idx) => (
@@ -95,14 +120,21 @@ function CombinationCard({ values }: { values: readonly number[] }): ReactElemen
           {v}
         </span>
       ))}
+      {placementCount !== undefined && (
+        <span className="combination-card__placements">
+          {placementCount} placement{placementCount === 1 ? '' : 's'}
+        </span>
+      )}
     </div>
   );
 }
 
 function CombinationList({
-  combinations
+  combinations,
+  view
 }: {
   combinations: readonly ValidCombination[];
+  view: CombinationView;
 }): ReactElement {
   // Group by operator
   const grouped = new Map<Operator, ValidCombination[]>();
@@ -116,6 +148,7 @@ function CombinationList({
   }
 
   const groups = [...grouped.entries()];
+  const CombinationItems = view === 'digitSets' ? DigitSetItems : PlacementItems;
 
   return (
     <div className="combination-list">
@@ -127,9 +160,68 @@ function CombinationList({
             </h4>
           )}
           <div className="combination-list__items">
-            {combos.map((combo, idx) => <CombinationCard key={idx} values={combo.values} />)}
+            <CombinationItems combinations={combos} />
           </div>
         </div>
+      ))}
+    </div>
+  );
+}
+
+function CommonDigits({
+  combinations
+}: {
+  combinations: readonly ValidCombination[];
+}): null | ReactElement {
+  const digits = getCommonDigits(combinations.map((combo) => combo.values));
+
+  if (digits.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="common-digits">
+      <h3 className="common-digits__title">Digits every combination needs</h3>
+      <span className="common-digits__values">{digits.join(', ')}</span>
+    </div>
+  );
+}
+
+function DigitSetItems({ combinations }: { combinations: readonly ValidCombination[] }): ReactElement {
+  const digitSets = groupByDigitSet(combinations.map((combo) => combo.values));
+
+  return (
+    <>
+      {digitSets.map(({ digits, placementCount }) => <CombinationCard key={digits.join(',')} placementCount={placementCount} values={digits} />)}
+    </>
+  );
+}
+
+function PlacementItems({ combinations }: { combinations: readonly ValidCombination[] }): ReactElement {
+  return <>{combinations.map((combo, idx) => <CombinationCard key={idx} values={combo.values} />)}</>;
+}
+
+function ViewSwitch({
+  onChange,
+  view
+}: {
+  onChange: (view: CombinationView) => void;
+  view: CombinationView;
+}): ReactElement {
+  return (
+    <div aria-label="Combination view" className="view-switch" role="group">
+      {COMBINATION_VIEWS.map((option) => (
+        <button
+          aria-pressed={option === view}
+          className={`view-switch__button ${option === view ? 'view-switch__button--active' : ''}`}
+          key={option}
+          onClick={() => {
+            onChange(option);
+          }}
+          type="button"
+        >
+          {VIEW_LABELS[option]}
+        </button>
       ))}
     </div>
   );

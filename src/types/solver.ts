@@ -9,6 +9,13 @@ import type {
 
 export type Combination = readonly number[];
 
+export interface DigitSet {
+  /** Digits in ascending order, repeats kept. */
+  readonly digits: Combination;
+  /** Number of combinations that place these digits in the cage. */
+  readonly placementCount: number;
+}
+
 export interface SolverInput {
   /** Digits each cell must not hold, in shape order. */
   readonly excludedPerCell?: readonly ReadonlySet<number>[];
