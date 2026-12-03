@@ -12,11 +12,14 @@ import type {
 } from './types';
 
 import { CageConfigurator } from './components/CageConfigurator/CageConfigurator';
+import { DigitFilter } from './components/DigitFilter/DigitFilter';
 import { GridSizeSelector } from './components/GridSizeSelector/GridSizeSelector';
 import { ResultsPanel } from './components/ResultsPanel/ResultsPanel';
 import { ShapeDrawer } from './components/ShapeDrawer/ShapeDrawer';
+import { useDigitFilters } from './hooks/useDigitFilters';
 import { useShapeDrawer } from './hooks/useShapeDrawer';
 import { useSolver } from './hooks/useSolver';
+import { cellKey } from './utils/adjacency';
 import './App.css';
 
 const DEFAULT_GRID_SIZE: GridSize = 6;
@@ -28,6 +31,15 @@ function App(): ReactElement {
   const [operator, setOperator] = useState<OperatorOrUnknown>('+');
 
   const { clearAll, isShapeConnected, selectedCells, shape, toggleCell } = useShapeDrawer();
+  const {
+    clearFilters,
+    excludedPerCell,
+    forgetCell,
+    hasFilters,
+    requiredDigits,
+    toggleExcluded,
+    toggleRequired
+  } = useDigitFilters(shape, gridSize);
 
   const { compute, isComputing, result } = useSolver();
 
@@ -38,14 +50,16 @@ function App(): ReactElement {
     }
 
     const input: SolverInput = {
+      excludedPerCell,
       gridSize,
       operator,
+      requiredDigits,
       shape,
       target
     };
 
     compute(input);
-  }, [gridSize, shape, target, operator, isShapeConnected, compute]);
+  }, [excludedPerCell, gridSize, shape, target, operator, isShapeConnected, requiredDigits, compute]);
 
   return (
     <div className="app">
@@ -71,12 +85,33 @@ function App(): ReactElement {
           <ShapeDrawer
             gridSize={gridSize}
             isConnected={isShapeConnected}
-            onClear={clearAll}
-            onToggleCell={toggleCell}
+            onClear={() => {
+              clearAll();
+              clearFilters();
+            }}
+            onToggleCell={(row, col) => {
+              toggleCell(row, col);
+              forgetCell(cellKey({ col, row }));
+            }}
             selectedCells={selectedCells}
             shape={shape}
           />
         </section>
+
+        {shape.length > 0 && isShapeConnected && (
+          <section className="app__filters">
+            <DigitFilter
+              excludedPerCell={excludedPerCell}
+              gridSize={gridSize}
+              hasFilters={hasFilters}
+              onClear={clearFilters}
+              onToggleExcluded={toggleExcluded}
+              onToggleRequired={toggleRequired}
+              requiredDigits={requiredDigits}
+              shape={shape}
+            />
+          </section>
+        )}
 
         <section className="app__results">
           <ResultsPanel

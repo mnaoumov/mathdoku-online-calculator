@@ -1,0 +1,90 @@
+.digit-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.digit-filter__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.digit-filter__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.digit-filter__clear-btn {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  transition: all 0.15s ease;
+}
+
+.digit-filter__clear-btn:hover {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.digit-filter__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.digit-filter__cell-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.digit-filter__digits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.digit-filter__digit {
+  min-width: var(--min-touch-target);
+  min-height: var(--min-touch-target);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.digit-filter__digit:hover {
+  border-color: var(--color-primary-light);
+  background: var(--color-bg-alt);
+}
+
+.digit-filter__digit--required,
+.digit-filter__digit--required:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
+
+.digit-filter__digit--excluded,
+.digit-filter__digit--excluded:hover {
+  border-color: var(--color-error);
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
