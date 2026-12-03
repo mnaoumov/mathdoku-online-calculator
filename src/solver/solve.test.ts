@@ -146,6 +146,24 @@ describe('solve', () => {
     expect(result.possiblePerCell[1]).toEqual(new Set([1, 2]));
   });
 
+  it('applies digit filters to the combinations, the count and the values per cell', () => {
+    const input: SolverInput = {
+      excludedPerCell: [new Set([1]), new Set()],
+      gridSize: 4,
+      operator: '+',
+      requiredDigits: new Set([4]),
+      shape: [
+        { col: 0, row: 0 },
+        { col: 1, row: 0 }
+      ],
+      target: 5
+    };
+    const result = solve(input);
+    expect(result.combinations.map((c) => c.values)).toEqual([[4, 1]]);
+    expect(result.totalCount).toBe(1);
+    expect(result.possiblePerCell).toEqual([new Set([4]), new Set([1])]);
+  });
+
   it('handles division with grid size 6', () => {
     const input: SolverInput = {
       gridSize: 6,

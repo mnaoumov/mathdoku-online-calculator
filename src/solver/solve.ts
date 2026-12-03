@@ -11,6 +11,7 @@ import {
   filterByConstraints,
   getConstraintPairs
 } from './constraints';
+import { filterByDigits } from './digit-filters';
 
 export function solve(input: SolverInput): SolverResult {
   const startTime = performance.now();
@@ -35,7 +36,7 @@ export function solve(input: SolverInput): SolverResult {
     }
 
     const candidates = generateCandidates(gridSize, cageSize, target, op);
-    const valid = filterByConstraints(candidates, constraints);
+    const valid = filterByDigits(filterByConstraints(candidates, constraints), input);
 
     for (const values of valid) {
       allCombinations.push({ operator: op, values });

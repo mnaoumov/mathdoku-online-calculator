@@ -10,8 +10,12 @@ import type {
 export type Combination = readonly number[];
 
 export interface SolverInput {
+  /** Digits each cell must not hold, in shape order. */
+  readonly excludedPerCell?: readonly ReadonlySet<number>[];
   readonly gridSize: GridSize;
   readonly operator: OperatorOrUnknown;
+  /** Digits that must each appear at least once in the cage. */
+  readonly requiredDigits?: ReadonlySet<number>;
   readonly shape: CageShape;
   readonly target: number;
 }

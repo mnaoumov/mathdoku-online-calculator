@@ -11,6 +11,7 @@ Draw the cage shape, pick the target value and operator, and the solver lists ev
 - **Cage configuration** — set the target value and pick an operator: `+`, `-`, `×`, `÷`, or `?` (unknown — tries them all).
 - **Live solving** — results recompute automatically whenever the inputs change.
 - **Per-cell candidate sets** — for each cell in the cage, see exactly which digits can still appear across all valid combinations.
+- **Digit filters** — exclude a value from one cell when its row or column already holds it, or require a digit somewhere in the cage.
 - **Mathdoku-correct constraints** — values inside a single row or column of the cage must be distinct, matching real puzzle rules.
 - **Subtract / divide handling** — these operators are only enumerated for 2-cell cages, as in standard Mathdoku.
 
@@ -52,22 +53,22 @@ Then open the URL printed by Vite (typically `http://localhost:5173`).
 ```
 src/
   App.tsx          Top-level layout and state wiring.
-  components/      UI: GridSizeSelector, CageConfigurator, ShapeDrawer, ResultsPanel.
-  hooks/           useShapeDrawer (cage drawing), useSolver (solver integration).
-  solver/          Pure solver: candidate generation, operator handling, constraints.
+  components/      UI: GridSizeSelector, CageConfigurator, ShapeDrawer, DigitFilter, ResultsPanel.
+  hooks/           useShapeDrawer (cage drawing), useDigitFilters (digit filters), useSolver (solver integration).
+  solver/          Pure solver: candidate generation, operator handling, constraints, digit filters.
   types/           Shared domain types (grid, operator, solver I/O, constraints).
   utils/           Adjacency check, formatting helpers.
 ```
 
 Unit tests live next to the source file they cover (e.g., `solver/solve.ts` is tested by `solver/solve.test.ts`).
 
-The solver lives in `src/solver/` and is independent of React — it takes a `SolverInput` (`gridSize`, `shape`, `target`, `operator`) and returns a `SolverResult` with all valid combinations, per-cell candidate sets, and timing.
+The solver lives in `src/solver/` and is independent of React — it takes a `SolverInput` (`gridSize`, `shape`, `target`, `operator`, and the optional `excludedPerCell` and `requiredDigits`) and returns a `SolverResult` with all valid combinations, per-cell candidate sets, and timing.
 
 ## See also
 
 | Tool | Features | How Mathdoku Online Calculator differs |
 | --- | --- | --- |
-| [`Interactive Killer Sudoku Cage Combination Calculator`](https://quietdoku.com/killer/how-to-play#combinations) | Killer Sudoku cage sums; excluded and required digits; printable chart | Same goal, for Mathdoku instead of Killer Sudoku; adds: all four operators, cage shapes, grids from 4 x 4, repeated digits across rows and columns, values per cell; omits: digit filters |
+| [`Interactive Killer Sudoku Cage Combination Calculator`](https://quietdoku.com/killer/how-to-play#combinations) | Killer Sudoku cage sums; excluded and required digits; printable chart | Same goal, for Mathdoku instead of Killer Sudoku; adds: all four operators, cage shapes, grids from 4 x 4, repeated digits across rows and columns, values per cell, digits excluded per cell; omits: printable chart |
 | [`KenKen Combinations`](https://www.sudokuwiki.org/KenKen_Combinations) | Reference tables for 6 x 6 cages, grouped by how many bends the cage has | Covers the same question by calculation; adds: grids up to 9 x 9, the drawn cage shape, values per cell; omits: printed tables |
 | [`KenKen Helper`](https://homepages.bluffton.edu/~nesterd/apps/kenkenhelp.html) | Possible contents of one cage, 4 x 4 to 9 x 9; cage height or width limit; crossing out; saved history | Same goal; adds: the exact cage shape, values per cell, unknown operator; omits: crossing out, history |
 | [`KenKen Solver`](https://billabob.github.io/kenkensolver/kenkensolver.html) | Solves and rates whole puzzles step by step; hints; batch mode; puzzle import and links | Narrower than a puzzle solver: one cage, no full puzzle to enter; omits: hints, solving, rating |
