@@ -45,7 +45,7 @@ describe('solve', () => {
     expect(result.totalCount).toBe(2);
   });
 
-  it('allows duplicate values in L-shape when cells dont share row/col', () => {
+  it('allows duplicate values in L-shape when cells do not share row/col', () => {
     // L-shape:
     // O-o  (row 0, col 0 and col 1)
     // |
