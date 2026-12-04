@@ -6,6 +6,7 @@ import {
 
 import {
   getCommonDigits,
+  getDigitSetKey,
   groupByDigitSet
 } from './digit-sets';
 
@@ -32,6 +33,13 @@ describe('groupByDigitSet', () => {
     const combination = [3, 1, 2];
     groupByDigitSet([combination]);
     expect(combination).toEqual([3, 1, 2]);
+  });
+});
+
+describe('getDigitSetKey', () => {
+  it('ignores the order but keeps the repeats', () => {
+    expect(getDigitSetKey([2, 1, 1])).toBe(getDigitSetKey([1, 2, 1]));
+    expect(getDigitSetKey([1, 2, 2])).not.toBe(getDigitSetKey([1, 1, 2]));
   });
 });
 

@@ -12,6 +12,7 @@ import {
   getConstraintPairs
 } from './constraints';
 import { filterByDigits } from './digit-filters';
+import { getPossiblePerCell } from './valid-combinations';
 
 export function solve(input: SolverInput): SolverResult {
   const startTime = performance.now();
@@ -43,16 +44,7 @@ export function solve(input: SolverInput): SolverResult {
     }
   }
 
-  const possiblePerCell: Set<number>[] = Array.from(
-    { length: cageSize },
-    () => new Set<number>()
-  );
-
-  for (const combo of allCombinations) {
-    combo.values.forEach((v, idx) => {
-      possiblePerCell[idx]?.add(v);
-    });
-  }
+  const possiblePerCell = getPossiblePerCell(allCombinations, cageSize);
 
   const elapsedMs = performance.now() - startTime;
 
