@@ -5,6 +5,7 @@
   "ignorePaths": [
     "dist",
     "coverage",
+    "LICENSE",
     "node_modules",
     "package-lock.json"
   ],
