@@ -13,13 +13,18 @@ export function getCommonDigits(combinations: readonly Combination[]): number[] 
   return rest.reduce<number[]>(intersect, sortDigits(first));
 }
 
+/** The same for combinations with the same digits, in any order. */
+export function getDigitSetKey(combination: Combination): string {
+  return sortDigits(combination).join(',');
+}
+
 /** Each digit set once (repeats kept), in ascending order, with the number of placements it has. */
 export function groupByDigitSet(combinations: readonly Combination[]): DigitSet[] {
   const placementCounts = new Map<string, DigitSet>();
 
   for (const combination of combinations) {
     const digits = sortDigits(combination);
-    const key = digits.join(',');
+    const key = getDigitSetKey(digits);
     const placementCount = (placementCounts.get(key)?.placementCount ?? 0) + 1;
     placementCounts.set(key, { digits, placementCount });
   }

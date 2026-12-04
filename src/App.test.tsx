@@ -117,13 +117,13 @@ describe('App combination views', () => {
     expect(getCards()).toEqual(['461 placement']);
   });
 
-  it('shows the needed digits only when there are some', async () => {
+  it('says when no digit is needed by every combination', async () => {
     await screen.findByText('2 combinations found');
     expect(document.querySelector('.common-digits__values')?.textContent).toBe('4, 6');
 
     setTarget('7');
     await screen.findByText('6 combinations found');
-    expect(screen.queryByText('Digits every combination needs')).toBeNull();
+    expect(document.querySelector('.common-digits__values')?.textContent).toBe('None');
   });
 
   it('keeps the digit sets apart per operator', async () => {
@@ -133,5 +133,102 @@ describe('App combination views', () => {
     await screen.findByText('10 combinations found');
     click('Digit sets');
     expect(getCards()).toEqual(['152 placements', '242 placements', '162 placements', '232 placements', '162 placements']);
+  });
+});
+
+describe('App crossing out', () => {
+  beforeEach(async () => {
+    render(<App />);
+    click('Cell row 1, column 1');
+    click('Cell row 1, column 2');
+    await screen.findByText('2 combinations found');
+  });
+
+  afterEach(cleanup);
+
+  function getValuesPerCell(): (null | string)[] {
+    return [...document.querySelectorAll('.cell-summary__cell-values')].map((el) => el.textContent);
+  }
+
+  it('leaves a crossed-out combination out of the total and the values, and restores it', () => {
+    click('Cross out 4, 6');
+    expect(isPressed('Cross out 4, 6')).toBe(true);
+    screen.getByText('1 combination found, 1 crossed out');
+    expect(getValuesPerCell()).toEqual(['6', '4']);
+
+    click('Cross out 4, 6');
+    expect(isPressed('Cross out 4, 6')).toBe(false);
+    screen.getByText('2 combinations found');
+    expect(getValuesPerCell()).toEqual(['4, 6', '4, 6']);
+  });
+
+  it('keeps the list when everything is crossed out', () => {
+    click('Cross out 4, 6');
+    click('Cross out 6, 4');
+    screen.getByText('0 combinations found, 2 crossed out');
+    expect(getValuesPerCell()).toEqual(['None', 'None']);
+
+    click('Cross out 6, 4');
+    expect(getValuesPerCell()).toEqual(['6', '4']);
+  });
+
+  it('crosses out and restores every placement of a digit set', () => {
+    click('Cross out 4, 6');
+    click('Digit sets');
+    expect(isPressed('Cross out 4, 6 (1 of 2 placements)')).toBe(false);
+
+    click('Cross out 4, 6 (1 of 2 placements)');
+    expect(isPressed('Cross out 4, 6 (2 placements)')).toBe(true);
+    screen.getByText('0 combinations found, 2 crossed out');
+
+    click('Cross out 4, 6 (2 placements)');
+    screen.getByText('2 combinations found');
+  });
+
+  it('keeps the crossings apart per operator', async () => {
+    fireEvent.change(screen.getByLabelText('Target Value'), { target: { value: '6' } });
+    click('?');
+    await screen.findByText('10 combinations found');
+    const [product, quotient] = screen.getAllByRole('button', { name: 'Cross out 1, 6' });
+    fireEvent.click(product!);
+    screen.getByText('9 combinations found, 1 crossed out');
+    expect(product?.getAttribute('aria-pressed')).toBe('true');
+    expect(quotient?.getAttribute('aria-pressed')).toBe('false');
+    expect([...document.querySelectorAll('.combination-list__group-title')].map((el) => el.textContent)).toContain('× (3)');
+  });
+
+  it('keeps the crossings when a filter changes', async () => {
+    click('Cross out 4, 6');
+    click('Require 6 in the cage');
+    await screen.findByText('1 combination found, 1 crossed out');
+  });
+
+  it.each<[string, () => void, () => void]>([
+    ['grid size', (): void => {
+      click(/^7\s*[x×]\s*7$/);
+    }, (): void => {
+      click(/^6\s*[x×]\s*6$/);
+    }],
+    ['operator', (): void => {
+      click('×');
+    }, (): void => {
+      click('+');
+    }],
+    ['shape', (): void => {
+      click('Cell row 1, column 3');
+    }, (): void => {
+      click(/^Cell row 1, column 3,/);
+    }],
+    ['target', (): void => {
+      fireEvent.change(screen.getByLabelText('Target Value'), { target: { value: '7' } });
+    }, (): void => {
+      fireEvent.change(screen.getByLabelText('Target Value'), { target: { value: '10' } });
+    }]
+  ])('clears the crossings when the %s changes, also after a change back', async (_name, change, changeBack) => {
+    click('Cross out 4, 6');
+    change();
+    changeBack();
+    await screen.findByText('2 combinations found');
+    expect(isPressed('Cross out 4, 6')).toBe(false);
   });
 });

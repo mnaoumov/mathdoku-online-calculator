@@ -16,6 +16,7 @@ import { DigitFilter } from './components/DigitFilter/DigitFilter';
 import { GridSizeSelector } from './components/GridSizeSelector/GridSizeSelector';
 import { ResultsPanel } from './components/ResultsPanel/ResultsPanel';
 import { ShapeDrawer } from './components/ShapeDrawer/ShapeDrawer';
+import { useCrossedOut } from './hooks/useCrossedOut';
 import { useDigitFilters } from './hooks/useDigitFilters';
 import { useShapeDrawer } from './hooks/useShapeDrawer';
 import { useSolver } from './hooks/useSolver';
@@ -40,6 +41,9 @@ function App(): ReactElement {
     toggleExcluded,
     toggleRequired
   } = useDigitFilters(shape, gridSize);
+
+  const cageKey = [gridSize, target, operator, ...shape.map(cellKey)].join('|');
+  const { crossedOut, setCrossedOut } = useCrossedOut(cageKey);
 
   const { compute, isComputing, result } = useSolver();
 
@@ -116,7 +120,9 @@ function App(): ReactElement {
         <section className="app__results">
           <ResultsPanel
             cageSize={shape.length}
+            crossedOut={crossedOut}
             isComputing={isComputing}
+            onCrossOut={setCrossedOut}
             result={isShapeConnected ? result : null}
           />
         </section>

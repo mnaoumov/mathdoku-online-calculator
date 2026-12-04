@@ -3,23 +3,35 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 
 import type {
-  Operator,
   SolverResult,
   ValidCombination
 } from '../../types';
 
 import {
+  getCombinationKey,
   getCommonDigits,
-  groupByDigitSet
+  getDigitSetKey,
+  getPossiblePerCell,
+  groupByDigitSet,
+  groupByOperator
 } from '../../solver';
 import { OPERATOR_SYMBOLS } from '../../types';
+import { formatCombination } from '../../utils/format';
 import './ResultsPanel.css';
+
+interface CombinationItemsProps {
+  combinations: readonly ValidCombination[];
+  crossedOut: ReadonlySet<string>;
+  onCrossOut: (combinations: readonly ValidCombination[], isCrossedOut: boolean) => void;
+}
 
 type CombinationView = 'digitSets' | 'placements';
 
 interface ResultsPanelProps {
   cageSize: number;
+  crossedOut: ReadonlySet<string>;
   isComputing: boolean;
+  onCrossOut: CombinationItemsProps['onCrossOut'];
   result: null | SolverResult;
 }
 
@@ -30,7 +42,7 @@ const VIEW_LABELS: Readonly<Record<CombinationView, string>> = {
   placements: 'Placements'
 };
 
-export function ResultsPanel({ cageSize, isComputing, result }: ResultsPanelProps): null | ReactElement {
+export function ResultsPanel({ cageSize, crossedOut, isComputing, onCrossOut, result }: ResultsPanelProps): null | ReactElement {
   const [view, setView] = useState<CombinationView>('placements');
 
   if (cageSize === 0) {
@@ -55,11 +67,14 @@ export function ResultsPanel({ cageSize, isComputing, result }: ResultsPanelProp
     return null;
   }
 
+  const remaining = getRemaining(result.combinations, crossedOut);
+  const crossedOutCount = result.totalCount - remaining.length;
+
   return (
     <div className="results-panel">
       <div className="results-panel__summary">
         <span className="results-panel__count">
-          {result.totalCount} combination{result.totalCount === 1 ? '' : 's'} found
+          {remaining.length} combination{remaining.length === 1 ? '' : 's'} found{crossedOutCount > 0 && `, ${String(crossedOutCount)} crossed out`}
         </span>
         <span className="results-panel__time">
           {result.elapsedMs.toFixed(1)}ms
@@ -68,10 +83,10 @@ export function ResultsPanel({ cageSize, isComputing, result }: ResultsPanelProp
 
       {result.totalCount > 0 && (
         <>
-          <CellValueSummary possiblePerCell={result.possiblePerCell} />
-          <CommonDigits combinations={result.combinations} />
+          <CellValueSummary possiblePerCell={getPossiblePerCell(remaining, cageSize)} />
+          <CommonDigits combinations={remaining} />
           <ViewSwitch onChange={setView} view={view} />
-          <CombinationList combinations={result.combinations} view={view} />
+          <CombinationList combinations={result.combinations} crossedOut={crossedOut} onCrossOut={onCrossOut} view={view} />
         </>
       )}
 
@@ -97,7 +112,7 @@ function CellValueSummary({
           <div className="cell-summary__cell" key={idx}>
             <span className="cell-summary__cell-label">{idx + 1}</span>
             <span className="cell-summary__cell-values">
-              {[...values].sort((a, b) => a - b).join(', ')}
+              {[...values].sort((a, b) => a - b).join(', ') || 'None'}
             </span>
           </div>
         ))}
@@ -107,47 +122,43 @@ function CellValueSummary({
 }
 
 function CombinationCard({
-  placementCount,
+  isCrossedOut,
+  onToggle,
+  placements = '',
   values
 }: {
-  placementCount?: number;
+  isCrossedOut: boolean;
+  onToggle: () => void;
+  placements?: string;
   values: readonly number[];
 }): ReactElement {
   return (
-    <div className="combination-card">
+    <button
+      aria-label={`Cross out ${formatCombination(values)}${placements && ` (${placements})`}`}
+      aria-pressed={isCrossedOut}
+      className={`combination-card ${isCrossedOut ? 'combination-card--crossed-out' : ''}`}
+      onClick={onToggle}
+      type="button"
+    >
       {values.map((v, idx) => (
         <span className="combination-card__value" key={idx}>
           {v}
         </span>
       ))}
-      {placementCount !== undefined && (
-        <span className="combination-card__placements">
-          {placementCount} placement{placementCount === 1 ? '' : 's'}
-        </span>
-      )}
-    </div>
+      {placements && <span className="combination-card__placements">{placements}</span>}
+    </button>
   );
 }
 
 function CombinationList({
   combinations,
+  crossedOut,
+  onCrossOut,
   view
 }: {
-  combinations: readonly ValidCombination[];
   view: CombinationView;
-}): ReactElement {
-  // Group by operator
-  const grouped = new Map<Operator, ValidCombination[]>();
-  for (const combo of combinations) {
-    const existing = grouped.get(combo.operator);
-    if (existing) {
-      existing.push(combo);
-    } else {
-      grouped.set(combo.operator, [combo]);
-    }
-  }
-
-  const groups = [...grouped.entries()];
+} & CombinationItemsProps): ReactElement {
+  const groups = [...groupByOperator(combinations)];
   const CombinationItems = view === 'digitSets' ? DigitSetItems : PlacementItems;
 
   return (
@@ -156,11 +167,11 @@ function CombinationList({
         <div className="combination-list__group" key={op}>
           {groups.length > 1 && (
             <h4 className="combination-list__group-title">
-              {OPERATOR_SYMBOLS[op]} ({combos.length})
+              {OPERATOR_SYMBOLS[op]} ({getRemaining(combos, crossedOut).length})
             </h4>
           )}
           <div className="combination-list__items">
-            <CombinationItems combinations={combos} />
+            <CombinationItems combinations={combos} crossedOut={crossedOut} onCrossOut={onCrossOut} />
           </div>
         </div>
       ))}
@@ -172,33 +183,76 @@ function CommonDigits({
   combinations
 }: {
   combinations: readonly ValidCombination[];
-}): null | ReactElement {
+}): ReactElement {
   const digits = getCommonDigits(combinations.map((combo) => combo.values));
 
-  if (digits.length === 0) {
-    return null;
-  }
-
+  // Always shown, so the list below does not move when a combination is crossed out
   return (
     <div className="common-digits">
       <h3 className="common-digits__title">Digits every combination needs</h3>
-      <span className="common-digits__values">{digits.join(', ')}</span>
+      <span className="common-digits__values">{digits.join(', ') || 'None'}</span>
     </div>
   );
 }
 
-function DigitSetItems({ combinations }: { combinations: readonly ValidCombination[] }): ReactElement {
+function DigitSetItems({ combinations, crossedOut, onCrossOut }: CombinationItemsProps): ReactElement {
   const digitSets = groupByDigitSet(combinations.map((combo) => combo.values));
+  const remainingSets = groupByDigitSet(getRemaining(combinations, crossedOut).map((combo) => combo.values));
+  const remainingCounts = new Map(remainingSets.map(({ digits, placementCount }) => [getDigitSetKey(digits), placementCount]));
 
   return (
     <>
-      {digitSets.map(({ digits, placementCount }) => <CombinationCard key={digits.join(',')} placementCount={placementCount} values={digits} />)}
+      {digitSets.map(({ digits, placementCount }) => {
+        const key = getDigitSetKey(digits);
+        const remainingCount = remainingCounts.get(key) ?? 0;
+        const isCrossedOut = remainingCount === 0;
+
+        return (
+          <CombinationCard
+            isCrossedOut={isCrossedOut}
+            key={key}
+            onToggle={() => {
+              onCrossOut(combinations.filter((combo) => getDigitSetKey(combo.values) === key), !isCrossedOut);
+            }}
+            placements={formatPlacements(remainingCount, placementCount)}
+            values={digits}
+          />
+        );
+      })}
     </>
   );
 }
 
-function PlacementItems({ combinations }: { combinations: readonly ValidCombination[] }): ReactElement {
-  return <>{combinations.map((combo, idx) => <CombinationCard key={idx} values={combo.values} />)}</>;
+function formatPlacements(remainingCount: number, placementCount: number): string {
+  const isPartlyCrossedOut = remainingCount > 0 && remainingCount < placementCount;
+  const prefix = isPartlyCrossedOut ? `${String(remainingCount)} of ` : '';
+  return `${prefix}${String(placementCount)} placement${placementCount === 1 ? '' : 's'}`;
+}
+
+function getRemaining(combinations: readonly ValidCombination[], crossedOut: ReadonlySet<string>): readonly ValidCombination[] {
+  return combinations.filter((combo) => !crossedOut.has(getCombinationKey(combo)));
+}
+
+function PlacementItems({ combinations, crossedOut, onCrossOut }: CombinationItemsProps): ReactElement {
+  return (
+    <>
+      {combinations.map((combo) => {
+        const key = getCombinationKey(combo);
+        const isCrossedOut = crossedOut.has(key);
+
+        return (
+          <CombinationCard
+            isCrossedOut={isCrossedOut}
+            key={key}
+            onToggle={() => {
+              onCrossOut([combo], !isCrossedOut);
+            }}
+            values={combo.values}
+          />
+        );
+      })}
+    </>
+  );
 }
 
 function ViewSwitch({
