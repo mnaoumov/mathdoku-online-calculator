@@ -5,9 +5,8 @@ import { useMemo } from 'react';
 import type { CageShape } from '../../types';
 
 import { cellKey } from '../../utils/adjacency';
+import { getCanvasSize } from '../../utils/canvas';
 import './ShapeDrawer.css';
-
-const MAX_CANVAS_SIZE = 6;
 
 interface CellBorders {
   bottom: boolean;
@@ -33,7 +32,7 @@ export function ShapeDrawer({
   selectedCells,
   shape
 }: ShapeDrawerProps): ReactElement {
-  const canvasSize = Math.min(gridSize, MAX_CANVAS_SIZE);
+  const canvasSize = getCanvasSize(gridSize);
 
   const selectedKeys = useMemo(() => new Set(selectedCells.keys()), [selectedCells]);
 

@@ -136,6 +136,42 @@ describe('App combination views', () => {
   });
 });
 
+describe('App grid shrink', () => {
+  beforeEach(() => {
+    render(<App />);
+  });
+
+  afterEach(cleanup);
+
+  it('drops the selected cells the smaller grid no longer shows, and their exclusions', async () => {
+    // Vertical pair across rows 4 and 5 with target 10 on a 6 x 6 grid: 4 and 6, in either order
+    click('Cell row 4, column 1');
+    click('Cell row 5, column 1');
+    await screen.findByText('2 combinations found');
+    click('Exclude 4 from cell 2');
+
+    click(/^4\s*[x×]\s*4$/);
+    expect(screen.queryByRole('button', { name: /^Cell row 5,/ })).toBeNull();
+    screen.getByText('1 cell selected');
+    expect(isPressed('Cell row 4, column 1, selected as position 1')).toBe(true);
+    await screen.findByText('0 combinations found');
+
+    click(/^6\s*[x×]\s*6$/);
+    expect(isPressed('Cell row 5, column 1')).toBe(false);
+    click('Cell row 5, column 1');
+    expect(isPressed('Exclude 4 from cell 2')).toBe(false);
+    await screen.findByText('2 combinations found');
+  });
+
+  it('drops every cell when none is left on the smaller grid', () => {
+    click('Cell row 5, column 5');
+    click('Cell row 5, column 6');
+    click(/^4\s*[x×]\s*4$/);
+    screen.getByText('Tap cells to draw the cage shape');
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+  });
+});
+
 describe('App crossing out', () => {
   beforeEach(async () => {
     render(<App />);

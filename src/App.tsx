@@ -21,6 +21,10 @@ import { useDigitFilters } from './hooks/useDigitFilters';
 import { useShapeDrawer } from './hooks/useShapeDrawer';
 import { useSolver } from './hooks/useSolver';
 import { cellKey } from './utils/adjacency';
+import {
+  getCanvasSize,
+  isWithin
+} from './utils/canvas';
 import './App.css';
 
 const DEFAULT_GRID_SIZE: GridSize = 6;
@@ -31,7 +35,7 @@ function App(): ReactElement {
   const [target, setTarget] = useState(DEFAULT_TARGET);
   const [operator, setOperator] = useState<OperatorOrUnknown>('+');
 
-  const { clearAll, isShapeConnected, selectedCells, shape, toggleCell } = useShapeDrawer();
+  const { clearAll, isShapeConnected, keepWithin, selectedCells, shape, toggleCell } = useShapeDrawer();
   const {
     clearFilters,
     excludedPerCell,
@@ -76,7 +80,19 @@ function App(): ReactElement {
 
       <main className="app__main">
         <section className="app__config">
-          <GridSizeSelector onChange={setGridSize} value={gridSize} />
+          <GridSizeSelector
+            onChange={(size) => {
+              const canvasSize = getCanvasSize(size);
+              for (const key of selectedCells.keys()) {
+                if (!isWithin(key, canvasSize)) {
+                  forgetCell(key);
+                }
+              }
+              keepWithin(canvasSize);
+              setGridSize(size);
+            }}
+            value={gridSize}
+          />
           <CageConfigurator
             onOperatorChange={setOperator}
             onTargetChange={setTarget}

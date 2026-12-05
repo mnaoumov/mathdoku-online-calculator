@@ -10,10 +10,12 @@ import {
   cellKey,
   isConnected
 } from '../utils/adjacency';
+import { isWithin } from '../utils/canvas';
 
 interface UseShapeDrawerReturn {
   clearAll: () => void;
   isShapeConnected: boolean;
+  keepWithin: (size: number) => void;
   selectedCells: ReadonlyMap<string, number>;
   shape: CageShape;
   toggleCell: (row: number, col: number) => void;
@@ -68,9 +70,23 @@ export function useShapeDrawer(): UseShapeDrawerReturn {
     setSelectedCells(new Map());
   }, []);
 
+  /** Drops the cells outside the top-left `size` x `size` square, keeping the selection order of the rest. */
+  const keepWithin = useCallback((size: number) => {
+    setSelectedCells((prev) => {
+      const kept = [...prev.entries()]
+        .filter(([key]) => isWithin(key, size))
+        .sort(([, orderA], [, orderB]) => orderA - orderB);
+      if (kept.length === prev.size) {
+        return prev;
+      }
+      return new Map(kept.map(([key], order) => [key, order]));
+    });
+  }, []);
+
   return {
     clearAll,
     isShapeConnected,
+    keepWithin,
     selectedCells,
     shape,
     toggleCell
